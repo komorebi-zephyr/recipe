@@ -1178,7 +1178,7 @@ function renderShop() {
       <div class="shop-group">
         <h3 class="shop-group-title">${esc(list[0].group)}</h3>
         ${list.map(it => {
-          const bought = shop.bought.has(it.key);
+          const bought = shop.bought.has(it.name);
           return `<button type="button" class="shop-item${bought ? " bought" : ""}" data-key="${esc(it.name)}" aria-pressed="${bought}">
             <span class="shop-check" aria-hidden="true">✓</span>
             <span class="shop-icon" aria-hidden="true">${esc(it.icon)}</span>
