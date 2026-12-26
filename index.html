@@ -1225,9 +1225,9 @@ const shop = { picked: new Set(), bought: new Set() };
 
 const state = {
   q: "",
-  main: new Set(),
-  method: new Set(),
-  tag: new Set(),
+  main: "",
+  method: "",
+  tag: "",
   pickedOnly: false
 };
 
@@ -1262,9 +1262,9 @@ function esc(s) {
 function saveState() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      main: [...state.main],
-      method: [...state.method],
-      tag: [...state.tag],
+      main: state.main,
+      method: state.method,
+      tag: state.tag,
       pickedOnly: state.pickedOnly
     }));
   } catch (e) {}
@@ -1274,7 +1274,8 @@ function loadState() {
   try {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
     for (const dim of FILTER_DIMS) {
-      state[dim.key] = new Set((raw[dim.key] || []).filter(v => options[dim.key].includes(v)));
+      const v = raw[dim.key];
+      state[dim.key] = typeof v === "string" && options[dim.key].includes(v) ? v : "";
     }
     state.pickedOnly = raw.pickedOnly === true;
   } catch (e) {}
@@ -1429,9 +1430,7 @@ function buildFilters() {
 }
 
 function toggle(dim, val) {
-  const set = state[dim];
-  if (set.has(val)) set.delete(val);
-  else set.add(val);
+  state[dim] = state[dim] === val ? "" : val;
   saveState();
   syncChips();
   render();
@@ -1439,7 +1438,7 @@ function toggle(dim, val) {
 
 function syncChips() {
   document.querySelectorAll(".chip").forEach(chip => {
-    const on = state[chip.dataset.dim].has(chip.dataset.val);
+    const on = state[chip.dataset.dim] === chip.dataset.val;
     chip.classList.toggle("active", on);
     chip.setAttribute("aria-pressed", String(on));
   });
@@ -1452,9 +1451,9 @@ function matches(r) {
       .join(" ").toLowerCase();
     if (!hay.includes(q)) return false;
   }
-  if (state.main.size && !state.main.has(r.main)) return false;
-  if (state.method.size && !state.method.has(r.method)) return false;
-  if (state.tag.size && !(r.tag || []).some(t => state.tag.has(t))) return false;
+  if (state.main && r.main !== state.main) return false;
+  if (state.method && r.method !== state.method) return false;
+  if (state.tag && !(r.tag || []).includes(state.tag)) return false;
   if (state.pickedOnly && !shop.picked.has(r.name)) return false;
   return true;
 }
