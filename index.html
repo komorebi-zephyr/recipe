@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>我的食谱</title>
+<style>
+  :root{
+    --bg:#f7f4ef;
+    --card:#ffffff;
+    --text:#2b2723;
+    --muted:#8a8279;
+    --line:#e9e3db;
+    --accent:#d9480f;
+    --accent-soft:#fdeee6;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    -webkit-tap-highlight-color:transparent;
+  }
+  body.no-scroll{overflow:hidden}
+  button{font:inherit;color:inherit}
+
+  .app{
+    max-width:760px;
+    margin:0 auto;
+    padding:calc(24px + env(safe-area-inset-top)) 16px calc(48px + env(safe-area-inset-bottom));
+  }
+  .head h1{margin:0;font-size:22px}
+  .head .sub{margin:4px 0 0;font-size:13px;color:var(--muted)}
+
+  .search-wrap{margin-top:16px}
+  #search{
+    width:100%;
+    padding:11px 14px;
+    border:1px solid var(--line);
+    border-radius:12px;
+    background:#fff;
+    font-size:15px;
+    color:var(--text);
+    outline:none;
+    -webkit-appearance:none;
+  }
+  #search:focus{border-color:var(--accent)}
+
+  .filters{margin-top:14px;display:flex;flex-direction:column;gap:10px}
+  .filter-row{display:flex;align-items:center;gap:8px}
+  .filter-label{flex:0 0 auto;font-size:13px;color:var(--muted);white-space:nowrap}
+  .chips{
+    flex:1;min-width:0;
+    display:flex;gap:6px;
+    overflow-x:auto;
+    padding:2px 0;
+    scrollbar-width:none;
+  }
+  .chips::-webkit-scrollbar{display:none}
+  .chip{
+    flex:0 0 auto;
+    padding:6px 12px;
+    border-radius:999px;
+    border:1px solid var(--line);
+    background:#fff;
+    font-size:13px;
+    line-height:1.4;
+    cursor:pointer;
+    transition:transform .1s;
+  }
+  .chip:active{transform:scale(.96)}
+  .chip.active{background:var(--accent);border-color:var(--accent);color:#fff}
+
+  .toolbar{
+    display:flex;justify-content:space-between;align-items:center;
+    margin:16px 2px 10px;
+    font-size:13px;color:var(--muted);
+  }
+  .clear-btn{
+    border:none;background:none;padding:4px 0;
+    color:var(--accent);font-size:13px;cursor:pointer;
+  }
+
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(140px,1fr));
+    gap:12px;
+  }
+  .card{
+    display:flex;flex-direction:column;align-items:flex-start;gap:6px;
+    padding:16px 14px;
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:14px;
+    text-align:left;
+    cursor:pointer;
+    transition:transform .1s,box-shadow .15s;
+  }
+  .card:active{transform:scale(.98)}
+  @media (hover:hover){
+    .card:hover{box-shadow:0 4px 14px rgba(43,39,35,.07)}
+  }
+  .card .emoji{font-size:34px;line-height:1}
+  .card .name{font-size:16px;font-weight:600}
+  .card .meta{font-size:12.5px;color:var(--muted)}
+
+  .empty{
+    padding:48px 0;
+    text-align:center;
+    font-size:14px;color:var(--muted);line-height:1.8;
+  }
+
+  .overlay{
+    position:fixed;inset:0;z-index:10;
+    display:flex;align-items:center;justify-content:center;
+    padding:16px;
+    background:rgba(30,25,20,.45);
+  }
+  .overlay[hidden]{display:none}
+  .sheet{
+    position:relative;
+    width:100%;max-width:560px;
+    max-height:88vh;max-height:88dvh;
+    overflow-y:auto;
+    background:#fff;
+    border-radius:18px;
+    padding:22px 20px 28px;
+    -webkit-overflow-scrolling:touch;
+    animation:pop .18s ease-out;
+  }
+  @keyframes pop{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  .close{
+    position:absolute;top:12px;right:12px;
+    width:34px;height:34px;
+    display:flex;align-items:center;justify-content:center;
+    border:none;border-radius:50%;
+    background:#f1ede7;color:#6b6157;
+    font-size:14px;cursor:pointer;
+  }
+  @media (max-width:520px){
+    .overlay{align-items:flex-end;padding:0}
+    .sheet{
+      max-width:none;
+      border-radius:20px 20px 0 0;
+      max-height:90dvh;
+      padding-bottom:calc(28px + env(safe-area-inset-bottom));
+    }
+  }
+
+  .d-head{display:flex;align-items:center;gap:12px;padding-right:32px}
+  .d-emoji{font-size:44px;line-height:1}
+  .d-head h2{margin:0;font-size:20px}
+  .d-meta{margin:4px 0 0;font-size:13px;color:var(--muted)}
+  .d-desc{margin:12px 0 0;font-size:14px;line-height:1.6;color:#5b544c}
+  .d-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .mini-tag{
+    padding:3px 10px;border-radius:999px;
+    background:var(--accent-soft);color:var(--accent);
+    font-size:12px;
+  }
+  .sheet h3{margin:20px 0 10px;font-size:15px}
+  .ing-list{
+    margin:0;padding:0;list-style:none;
+    display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;
+    font-size:14px;
+  }
+  .ing-list li{position:relative;padding-left:14px;line-height:1.5}
+  .ing-list li::before{
+    content:"";position:absolute;left:2px;top:8px;
+    width:4px;height:4px;border-radius:50%;background:var(--accent);
+  }
+  .step-list{margin:0;padding:0;list-style:none;counter-reset:step}
+  .step-list li{
+    position:relative;padding-left:28px;margin-bottom:10px;
+    font-size:14px;line-height:1.6;
+    counter-increment:step;
+  }
+  .step-list li::before{
+    content:counter(step);
+    position:absolute;left:0;top:1px;
+    width:20px;height:20px;
+    display:flex;align-items:center;justify-content:center;
+    border-radius:50%;
+    background:var(--accent-soft);color:var(--accent);
+    font-size:12px;font-weight:600;
+  }
+  .tips{
+    margin-top:18px;padding:12px 14px;
+    background:#faf5ef;border-radius:10px;
+    font-size:13.5px;line-height:1.6;color:#6b6157;
+  }
+  .tips b{display:block;margin-bottom:4px;color:var(--text)}
+  .tips p{margin:0}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="head">
+    <h1>我的食谱</h1>
+    <p class="sub" id="sub-count"></p>
+  </header>
+
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="搜菜名、食材、做法…" autocomplete="off">
+  </div>
+
+  <div class="filters" id="filters"></div>
+
+  <div class="toolbar">
+    <span id="result-count"></span>
+    <button type="button" class="clear-btn" id="clear-btn" hidden>清空筛选</button>
+  </div>
+
+  <main class="grid" id="list"></main>
+  <div class="empty" id="empty" hidden>没有找到匹配的菜谱<br>试试调整筛选条件或关键词</div>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <button type="button" class="close" id="close" aria-label="关闭">✕</button>
+    <div id="sheet-body"></div>
+  </div>
+</div>
+
+<script>
+// 新增菜谱：往 RECIPES 里追加一条即可，筛选标签（食材/做法/场景）会按数据自动生成。
+// 字段：name 菜名 / emoji 图标 / desc 简介 / main 主料分类 / method 烹饪方式 /
+//       time 耗时(分钟) / difficulty 难度 / tag 场景标签数组 / ingredients 食材数组 /
+//       steps 步骤数组 / tips 小贴士(可选)
+const RECIPES = [
+  {
+    name: "秋葵拌鲍鱼",
+    emoji: "🥒",
+    desc: "爽脆秋葵配弹嫩鲍鱼，清爽开胃",
+    main: "水产",
+    method: "凉拌",
+    time: 20,
+    difficulty: "中等",
+    tag: ["宴客", "清淡", "高蛋白", "减脂"],
+    ingredients: ["鲍鱼 6只", "秋葵 10根", "蒜 2瓣", "生抽 2勺", "香醋 1勺", "香油 1小勺", "小米辣 1根（可选）", "盐 少许"],
+    steps: [
+      "鲍鱼用刷子刷净黑膜，去内脏，片成薄片或切花刀。",
+      "秋葵洗净，整根放入加了少许盐和几滴油的开水中煮1分钟，捞出过凉水切段。",
+      "同一锅水烧开，鲍鱼片烫20-30秒立刻捞出过凉。",
+      "蒜末、小米辣圈、生抽、香醋、香油、少许盐调成料汁，淋在秋葵和鲍鱼上拌匀即可。"
+    ],
+    tips: "鲍鱼焯水时间一定要短，卷曲变色就捞，久了会变韧；秋葵整根焯水能减少营养流失。"
+  },
+  {
+    name: "椰子鸡",
+    emoji: "🥥",
+    desc: "椰青水打底的清甜火锅，鸡肉嫩滑",
+    main: "鸡",
+    method: "火锅",
+    time: 40,
+    difficulty: "简单",
+    tag: ["清淡", "聚餐", "宴客"],
+    ingredients: ["文昌鸡/清远鸡 1只（约1.5斤）", "椰青 2个", "椰肉 适量", "马蹄 6颗", "红枣 4颗", "姜 3片", "沙姜 1块", "小青桔 3个", "生抽 3勺"],
+    steps: [
+      "鸡肉斩块洗净沥干；椰青剖开倒出椰子水，刮出椰肉切条。",
+      "锅中倒入椰子水和适量清水，放椰肉、马蹄、红枣、姜片，大火煮开。",
+      "沙姜剁碎、小青桔挤汁，加生抽调成蘸料。",
+      "汤底煮开后下鸡块，煮6-8分钟至刚熟，先喝汤再吃鸡。"
+    ],
+    tips: "鸡用文昌鸡或清远鸡口感最好；下鸡后不要久煮，肉刚断生最嫩。"
+  },
+  {
+    name: "香煎马鲛鱼",
+    emoji: "🐟",
+    desc: "外皮焦香、鱼肉厚实的下饭菜",
+    main: "水产",
+    method: "煎",
+    time: 25,
+    difficulty: "简单",
+    tag: ["下饭", "家常", "高蛋白"],
+    ingredients: ["马鲛鱼 2片（约400克）", "姜 4片", "葱 1根", "盐 适量", "料酒 1勺", "食用油 适量"],
+    steps: [
+      "马鲛鱼片洗净，用厨房纸吸干水分。",
+      "两面抹薄盐、淋料酒，铺姜片葱段腌15分钟，再擦干表面。",
+      "平底锅烧热倒油，下鱼片中火煎约3分钟，底面金黄定型后再翻面煎3分钟。",
+      "煎至两面金黄、鱼肉熟透即可出锅。"
+    ],
+    tips: "鱼身一定擦干再下锅，不粘锅也不溅油；翻面要等定型，避免煎散。"
+  },
+  {
+    name: "清蒸鹦哥鱼",
+    emoji: "🐟",
+    desc: "潮汕家常清蒸海鱼，肉嫩鲜甜",
+    main: "水产",
+    method: "蒸",
+    time: 20,
+    difficulty: "简单",
+    tag: ["清淡", "高蛋白", "下饭", "减脂"],
+    ingredients: ["鹦哥鱼 1条", "姜 1块", "葱 2根", "蒸鱼豉油 2勺", "食用油 适量"],
+    steps: [
+      "鹦哥鱼去鳞去内脏洗净，两面各划一刀，吸干水分。",
+      "盘底铺姜片葱段，放上鱼，鱼身摆几片姜。",
+      "水开后大火蒸8分钟，关火焖1分钟。",
+      "倒掉盘中汤水，铺葱丝，淋蒸鱼豉油，浇上热油即可。"
+    ],
+    tips: "鹦哥鱼鳞较厚，处理时刮干净；蒸好后倒掉盘里的水能去腥。"
+  },
+  {
+    name: "牛肉丸丝瓜汤",
+    emoji: "🍲",
+    desc: "清甜丝瓜配弹牙牛肉丸，十分钟搞定",
+    main: "牛",
+    method: "煮",
+    time: 15,
+    difficulty: "简单",
+    tag: ["快手", "清淡", "暖胃"],
+    ingredients: ["牛肉丸 10颗", "丝瓜 1根", "姜 2片", "蒜 2瓣", "盐 适量", "食用油 少许"],
+    steps: [
+      "丝瓜去皮切滚刀块，牛肉丸切十字花刀更易入味。",
+      "锅中少油爆香姜蒜，加清水烧开，下牛肉丸煮3分钟至浮起。",
+      "下丝瓜块再煮2-3分钟至变软。",
+      "加盐调味即可出锅。"
+    ],
+    tips: "丝瓜易熟，最后下锅保持翠绿清甜；牛肉丸本身有咸味，盐少放。"
+  },
+  {
+    name: "丝瓜花甲汤",
+    emoji: "🍲",
+    desc: "鲜甜清爽的贝类快手汤",
+    main: "水产",
+    method: "煮",
+    time: 20,
+    difficulty: "简单",
+    tag: ["快手", "清淡", "暖胃"],
+    ingredients: ["花甲 500克", "丝瓜 1根", "姜 3片", "葱 1根", "盐 少许", "食用油 少许"],
+    steps: [
+      "花甲提前用淡盐水浸泡1小时吐沙，搓洗干净；丝瓜去皮切块。",
+      "锅中少油爆香姜片，加清水烧开，下丝瓜煮2分钟。",
+      "下花甲大火煮至开口（约2-3分钟），撇去浮沫。",
+      "加少许盐调味，撒葱花出锅。"
+    ],
+    tips: "花甲开口即熟，久煮肉会缩；汤本身很鲜，盐要少放。"
+  },
+  {
+    name: "莲藕扇骨汤",
+    emoji: "🍲",
+    desc: "清润解燥的广式老火汤",
+    main: "猪",
+    method: "煲",
+    time: 90,
+    difficulty: "简单",
+    tag: ["清淡", "暖胃", "家常"],
+    ingredients: ["扇骨 500克", "莲藕 1节", "姜 3片", "蜜枣 1颗（可选）", "盐 适量"],
+    steps: [
+      "扇骨冷水下锅焯水，煮出浮沫后捞出洗净。",
+      "莲藕去皮切滚刀块。",
+      "所有材料放入汤煲，加足量清水，大火烧开转小火煲约1小时。",
+      "出锅前加盐调味。"
+    ],
+    tips: "莲藕选粉藕（七孔）煲出来更粉糯；水一次加足，中途不加水。"
+  },
+  {
+    name: "苦瓜扇骨汤",
+    emoji: "🍲",
+    desc: "清热下火的苦甘老火汤",
+    main: "猪",
+    method: "煲",
+    time: 80,
+    difficulty: "简单",
+    tag: ["清淡", "暖胃", "家常"],
+    ingredients: ["扇骨 500克", "苦瓜 1根", "黄豆 50克（可选）", "姜 2片", "盐 适量"],
+    steps: [
+      "扇骨冷水下锅焯水，捞出洗净；苦瓜去瓤切大块。",
+      "黄豆提前浸泡30分钟（如用）。",
+      "所有材料入煲，加清水大火烧开，转小火煲约1小时。",
+      "加盐调味即可。"
+    ],
+    tips: "苦瓜焯水后再煲能减苦味；喜欢清苦回甘的直接生煲。"
+  },
+  {
+    name: "椒盐鸡中翅",
+    emoji: "🐔",
+    desc: "外酥里嫩，咸香带椒盐味",
+    main: "鸡",
+    method: "煎",
+    time: 30,
+    difficulty: "简单",
+    tag: ["下饭", "家常", "宴客"],
+    ingredients: ["鸡中翅 10只", "姜 3片", "蒜 3瓣", "料酒 1勺", "生抽 1勺", "盐 少许", "椒盐粉 适量", "食用油 适量"],
+    steps: [
+      "鸡翅两面各划两刀，加姜片、拍碎的蒜、料酒、生抽、少许盐抓匀，腌20分钟。",
+      "擦干表面，平底锅少油中火煎，两面各煎4-5分钟至金黄熟透。",
+      "倒出多余油，撒椒盐粉翻匀，再煎半分钟出香即可。"
+    ],
+    tips: "腌好后擦干再煎，皮更脆；椒盐粉最后撒，早放容易焦。"
+  },
+  {
+    name: "盐焗鸡中翅",
+    emoji: "🐔",
+    desc: "咸香入骨，电饭煲也能做",
+    main: "鸡",
+    method: "焗",
+    time: 40,
+    difficulty: "简单",
+    tag: ["下饭", "宴客", "家常"],
+    ingredients: ["鸡中翅 10只", "盐焗粉 1包（约20克）", "姜 3片", "葱 2根", "食用油 少许"],
+    steps: [
+      "鸡翅两面划刀，洗净擦干，用盐焗粉抓匀腌20分钟。",
+      "电饭煲或砂锅底刷油，铺姜片葱段，摆上鸡翅。",
+      "按下煮饭键焗约15分钟，翻面再焗5分钟至熟透（用砂锅则全程小火）。"
+    ],
+    tips: "盐焗粉本身够咸，不用再加盐；用普通锅焗时全程小火，避免糊底。"
+  },
+  {
+    name: "黄骨鱼炖豆腐",
+    emoji: "🐟",
+    desc: "汤鲜肉嫩，豆腐吸满鱼汤",
+    main: "水产",
+    method: "炖",
+    time: 30,
+    difficulty: "中等",
+    tag: ["下饭", "暖胃", "高蛋白"],
+    ingredients: ["黄骨鱼 3条", "豆腐 1块", "姜 4片", "蒜 3瓣", "葱 1根", "料酒 1勺", "盐 适量", "食用油 适量"],
+    steps: [
+      "黄骨鱼处理干净（小心背鳍硬刺），擦干水分；豆腐切块。",
+      "热锅倒油，下姜蒜爆香，放鱼两面煎至微黄，淋料酒去腥。",
+      "加开水没过鱼身，大火烧开转中火炖10分钟至汤色变白。",
+      "下豆腐块再炖8分钟，加盐调味，撒葱花出锅。"
+    ],
+    tips: "加开水炖鱼汤更白；黄骨鱼刺少肉嫩，轻翻动避免弄碎。"
+  },
+  {
+    name: "可乐鸡翅",
+    emoji: "🐔",
+    desc: "甜咸油亮，大人小孩都爱",
+    main: "鸡",
+    method: "焖",
+    time: 30,
+    difficulty: "简单",
+    tag: ["下饭", "家常"],
+    ingredients: ["鸡中翅 10只", "可乐 1罐（330ml）", "姜 3片", "生抽 2勺", "老抽 半勺", "料酒 1勺", "食用油 少许"],
+    steps: [
+      "鸡翅两面划刀，冷水下锅加姜片料酒焯水，捞出洗净沥干。",
+      "锅中少油，下鸡翅中火煎至两面微黄。",
+      "倒入可乐没过鸡翅，加生抽、老抽、姜片，大火烧开转中小火焖15分钟。",
+      "开大火收汁至浓稠挂壁即可。"
+    ],
+    tips: "用普通含糖可乐，无糖可乐收不出汁；收汁时勤翻面防糊。"
+  },
+  {
+    name: "木瓜扇骨汤",
+    emoji: "🍲",
+    desc: "清甜滋润，果香和肉香很搭",
+    main: "猪",
+    method: "煲",
+    time: 80,
+    difficulty: "简单",
+    tag: ["清淡", "暖胃", "家常"],
+    ingredients: ["扇骨 500克", "木瓜 1个", "姜 2片", "蜜枣 1颗（可选）", "盐 适量"],
+    steps: [
+      "扇骨冷水下锅焯水，捞出洗净。",
+      "木瓜去皮去籽切大块。",
+      "扇骨、姜片、蜜枣入煲加清水烧开，转小火煲40分钟，再下木瓜煲20分钟。",
+      "加盐调味。"
+    ],
+    tips: "木瓜后下，煲太久会烂成泥；想汤更甜可用熟木瓜。"
+  },
+  {
+    name: "啫啫鸡煲",
+    emoji: "🐔",
+    desc: "砂锅滋滋作响，酱香浓郁",
+    main: "鸡",
+    method: "啫啫",
+    time: 40,
+    difficulty: "中等",
+    tag: ["下饭", "宴客", "家常"],
+    ingredients: ["鸡 半只", "姜 1块", "蒜 1头", "红葱头 5个", "青红椒 各1个", "柱侯酱 1勺", "蚝油 1勺", "生抽 1勺", "老抽 半勺", "料酒 2勺", "食用油 适量"],
+    steps: [
+      "鸡斩小块，加柱侯酱、蚝油、生抽、老抽抓匀腌15分钟。",
+      "砂锅烧热倒油，下姜片、整粒蒜、红葱头爆香。",
+      "铺入鸡块和青红椒，盖盖中火焗8-10分钟至熟。",
+      "开盖翻拌收汁，沿锅边淋一圈料酒，听到“啫啫”声即可上桌。"
+    ],
+    tips: "砂锅要先充分烧热再下料；汤汁收浓、锅底微焦时香味最足。"
+  },
+  {
+    name: "清蒸鲈鱼",
+    emoji: "🐟",
+    desc: "肉嫩味鲜，少油清淡",
+    main: "水产",
+    method: "蒸",
+    time: 25,
+    difficulty: "中等",
+    tag: ["清淡", "高蛋白", "宴客", "减脂"],
+    ingredients: ["鲈鱼 1条", "姜 1块", "葱 2根", "蒸鱼豉油 2勺", "料酒 1勺", "食用油 适量"],
+    steps: [
+      "鲈鱼处理干净，两面各划两刀，抹料酒腌10分钟。",
+      "盘底铺姜片和葱段，鱼放上去，鱼身再放几片姜。",
+      "水开后上锅大火蒸8-10分钟，关火焖2分钟。",
+      "倒掉盘中汤汁，铺上葱丝，淋蒸鱼豉油，浇一勺热油。"
+    ],
+    tips: "蒸的时间按鱼的大小调整，每增重约100克加1分钟；出锅后倒掉腥水是关键。"
+  },
+  {
+    name: "白菜瘦肉汤",
+    emoji: "🍲",
+    desc: "清甜省事的家常快手汤",
+    main: "猪",
+    method: "煮",
+    time: 20,
+    difficulty: "简单",
+    tag: ["快手", "清淡", "暖胃"],
+    ingredients: ["白菜 半颗", "瘦肉 150克", "姜 2片", "盐 适量", "食用油 少许", "白胡椒粉 少许（可选）"],
+    steps: [
+      "瘦肉切薄片，加少许盐和油抓匀腌10分钟；白菜洗净切段。",
+      "锅中加水和姜片烧开，下白菜梗煮2分钟。",
+      "下肉片划散，再下白菜叶，煮2-3分钟至肉变色。",
+      "加盐、少许胡椒粉调味。"
+    ],
+    tips: "肉片用少许油抓过再下锅更嫩；肉变色就熟，煮久会柴。"
+  },
+  {
+    name: "蒜蓉粉丝虾煲",
+    emoji: "🦐",
+    desc: "蒜香浓郁，粉丝吸满虾的鲜味",
+    main: "水产",
+    method: "煲",
+    time: 25,
+    difficulty: "中等",
+    tag: ["宴客", "下饭", "高蛋白"],
+    ingredients: ["鲜虾 8-10只", "粉丝 1把", "大蒜 1头", "小米辣 1根（可选）", "生抽 2勺", "蚝油 1勺", "白糖 少许", "食用油 适量", "葱花 少许"],
+    steps: [
+      "粉丝温水泡软；鲜虾开背去虾线。",
+      "蒜剁成蒜蓉，一半用热油小火煸香至微黄，关火后与另一半生蒜蓉混合，加生抽、蚝油、白糖调成蒜蓉酱。",
+      "砂锅底铺粉丝，摆上虾，均匀铺上蒜蓉酱。",
+      "沿锅边淋少许水，盖盖中火焗6-8分钟，撒葱花和小米辣即可。"
+    ],
+    tips: "蒜蓉一半炸香一半生用，香味更有层次；焗时火不要大，以免糊底。"
+  },
+  {
+    name: "香煎带鱼",
+    emoji: "🐟",
+    desc: "外酥里嫩，佐饭下酒都好",
+    main: "水产",
+    method: "煎",
+    time: 25,
+    difficulty: "简单",
+    tag: ["下饭", "家常", "高蛋白"],
+    ingredients: ["带鱼 500克", "姜 4片", "葱 1根", "料酒 1勺", "盐 适量", "面粉 少许（可选）", "食用油 适量"],
+    steps: [
+      "带鱼去头去内脏，刮净肚内黑膜，切段，用姜葱、料酒、盐腌15分钟。",
+      "擦干水分，表面薄薄拍一层干面粉。",
+      "平底锅热油，下带鱼段中火煎，一面煎3-4分钟至金黄再翻面。",
+      "两面金黄熟透即可出锅。"
+    ],
+    tips: "肚内黑膜一定要刮干净才不腥；拍薄粉煎出来更酥脆、不易破皮。"
+  },
+  {
+    name: "芹菜炒牛肉",
+    emoji: "🥩",
+    desc: "脆嫩芹菜配滑嫩牛肉，超下饭",
+    main: "牛",
+    method: "炒",
+    time: 20,
+    difficulty: "中等",
+    tag: ["下饭", "快手", "高蛋白"],
+    ingredients: ["牛肉 200克", "芹菜 300克", "姜 3片", "蒜 3瓣", "生抽 1勺", "蚝油 1勺", "淀粉 1小勺", "食用油 适量", "盐 少许"],
+    steps: [
+      "牛肉逆纹切薄片，加生抽、少许油和淀粉抓匀腌10分钟；芹菜去叶切段。",
+      "热锅多油，下牛肉大火快炒至变色立刻盛出。",
+      "锅中留底油，爆香姜蒜，下芹菜炒至断生。",
+      "倒回牛肉，加蚝油和少许盐翻炒均匀出锅。"
+    ],
+    tips: "牛肉逆纹切、腌时加淀粉锁水，大火快炒才嫩；芹菜用刀拍一下更入味。"
+  },
+  {
+    name: "萝卜丝牛肉丸汤",
+    emoji: "🍲",
+    desc: "白萝卜清甜，牛肉丸弹牙",
+    main: "牛",
+    method: "煮",
+    time: 20,
+    difficulty: "简单",
+    tag: ["快手", "清淡", "暖胃"],
+    ingredients: ["白萝卜 半根", "牛肉丸 10颗", "姜 2片", "芹菜粒/葱花 少许", "盐 适量", "食用油 少许"],
+    steps: [
+      "白萝卜去皮切细丝；牛肉丸切花刀。",
+      "锅中少油爆香姜片，加水烧开，下牛肉丸煮3分钟。",
+      "下萝卜丝煮5分钟至透明软熟。",
+      "加盐调味，撒芹菜粒或葱花。"
+    ],
+    tips: "萝卜丝切细点熟得快；喜欢汤更鲜可以加几片芹菜一起煮。"
+  },
+  {
+    name: "牛肉火锅",
+    emoji: "🥩",
+    desc: "清汤锅底涮出牛肉本味",
+    main: "牛",
+    method: "火锅",
+    time: 40,
+    difficulty: "简单",
+    tag: ["聚餐", "高蛋白", "暖胃"],
+    ingredients: ["鲜牛肉（吊龙/匙柄） 500克", "清汤底 1份", "白萝卜 半根", "玉米 1根", "姜 3片", "沙茶酱 2勺", "芹菜粒 少许", "炸蒜蓉 少许"],
+    steps: [
+      "牛肉切薄片摆盘（买切好的也行）；萝卜、玉米切块。",
+      "清汤底（牛骨汤或清水加姜、萝卜、玉米）烧开。",
+      "沙茶酱加芹菜粒、炸蒜蓉和少许汤调成蘸料。",
+      "夹牛肉片入锅涮8-10秒，变色即捞出蘸料吃。"
+    ],
+    tips: "潮汕吃法讲究汤清肉鲜，涮肉别超过10秒；先涮肉后煮蔬菜。"
+  },
+  {
+    name: "花甲炒三目蟹",
+    emoji: "🦀️",
+    desc: "海鲜搭档，鲜上加鲜",
+    main: "水产",
+    method: "炒",
+    time: 25,
+    difficulty: "中等",
+    tag: ["下饭", "宴客"],
+    ingredients: ["三目蟹 2-3只", "花甲 300克", "姜 4片", "蒜 4瓣", "葱段 适量", "生抽 1勺", "蚝油 1勺", "料酒 1勺", "淀粉水 少许", "食用油 适量"],
+    steps: [
+      "花甲提前用淡盐水浸泡1小时吐沙洗净；三目蟹刷净，去腮去胃斩块，切面蘸少许淀粉。",
+      "热锅多油，蟹块切面朝下煎至定型变红，盛出备用。",
+      "留底油爆香姜蒜，下花甲大火翻炒至开口。",
+      "倒回蟹块，加生抽、蚝油、料酒翻炒，淋少许淀粉水收汁，撒葱段出锅。"
+    ],
+    tips: "蟹切面裹淀粉再煎能锁住蟹黄；花甲开口即熟，全程大火快炒。"
+  },
+  {
+    name: "石橄榄鸡汤",
+    emoji: "🍲",
+    desc: "潮汕特色清润汤，回甘明显",
+    main: "鸡",
+    method: "煲",
+    time: 90,
+    difficulty: "简单",
+    tag: ["清淡", "暖胃", "宴客"],
+    ingredients: ["石橄榄 50克", "鸡 半只", "瘦肉 100克（可选）", "姜 2片", "蜜枣 1颗", "盐 适量"],
+    steps: [
+      "石橄榄洗净（鲜品需刷净泥沙）；鸡斩块焯水洗净。",
+      "所有材料放入汤煲，加足量清水。",
+      "大火烧开转小火煲约1小时。",
+      "加盐调味即可。"
+    ],
+    tips: "石橄榄本身带清苦回甘，蜜枣可平衡苦味；用干品量减半。"
+  },
+  {
+    name: "香芋蒸排骨",
+    emoji: "🦴",
+    desc: "芋头粉糯吸汁，排骨咸香",
+    main: "猪",
+    method: "蒸",
+    time: 40,
+    difficulty: "中等",
+    tag: ["下饭", "家常", "宴客"],
+    ingredients: ["排骨 400克", "香芋 300克", "蒜 4瓣", "豆豉 1小勺（可选）", "生抽 1勺", "蚝油 1勺", "淀粉 1勺", "食用油 1勺", "葱花 少许", "盐 少许"],
+    steps: [
+      "排骨斩小段，泡去血水沥干，加蒜末、生抽、蚝油、豆豉、盐、淀粉抓匀，拌入一勺油腌20分钟。",
+      "香芋去皮切块，铺在盘底。",
+      "腌好的排骨铺在芋头上。",
+      "水开上锅大火蒸20-25分钟至排骨熟透，撒葱花。"
+    ],
+    tips: "腌排骨最后拌一勺油锁住水分，蒸出来更嫩；处理芋头时戴手套防手痒。"
+  },
+  {
+    name: "姜葱炒鸡",
+    emoji: "🐔",
+    desc: "焦香入味的家常炒鸡块",
+    main: "鸡",
+    method: "炒",
+    time: 35,
+    difficulty: "中等",
+    tag: ["下饭", "家常"],
+    ingredients: ["鸡 半只", "姜 1块", "葱 3根", "蒜 4瓣", "生抽 2勺", "老抽 半勺", "蚝油 1勺", "料酒 1勺", "白糖 少许", "食用油 适量"],
+    steps: [
+      "鸡斩小块，洗净沥干水分。",
+      "热锅倒油，下姜片、蒜粒爆香，倒入鸡块中火煎炒至表面微黄。",
+      "淋料酒，加生抽、老抽、蚝油、少许糖翻炒上色。",
+      "加小半碗热水，盖盖焖10分钟，开盖大火收汁，下葱段炒匀出锅。"
+    ],
+    tips: "鸡块沥干再下锅，才能煎香不腥；最后收汁收干一点，味道更浓。"
+  },
+  {
+    name: "罗氏虾炒口蘑、杏鲍菇、西兰花",
+    emoji: "🦐",
+    desc: "大虾配双菇和西兰花，一盘有菜有肉",
+    main: "水产",
+    method: "炒",
+    time: 25,
+    difficulty: "中等",
+    tag: ["下饭", "高蛋白", "家常"],
+    ingredients: ["罗氏虾 300克", "口蘑 150克", "杏鲍菇 1根", "西兰花 半颗", "蒜 4瓣", "姜 2片", "蚝油 1勺", "生抽 1勺", "盐 少许", "食用油 适量", "淀粉水 少许"],
+    steps: [
+      "罗氏虾剪去虾须虾枪，开背去虾线；口蘑、杏鲍菇切片；西兰花掰小朵。",
+      "西兰花焯水1分钟捞出；口蘑、杏鲍菇焯水30秒捞出沥干。",
+      "热锅倒油，下姜蒜爆香，放入罗氏虾煎炒至变红出虾油。",
+      "倒入双菇和西兰花，加蚝油、生抽、少许盐大火翻炒，淋少许淀粉水收汁出锅。"
+    ],
+    tips: "罗氏虾有虾黄，煎出虾油再炒配菜更香；菌菇先焯水能去涩味、少吸油。"
+  },
+  {
+    name: "番茄排骨",
+    emoji: "🦴",
+    desc: "酸甜浓郁，排骨软烂入味",
+    main: "猪",
+    method: "焖",
+    time: 50,
+    difficulty: "中等",
+    tag: ["下饭", "家常"],
+    ingredients: ["排骨 500克", "番茄 3个", "姜 3片", "蒜 3瓣", "番茄酱 1勺（可选）", "生抽 1勺", "白糖 1小勺", "盐 适量", "食用油 适量"],
+    steps: [
+      "排骨冷水下锅焯水，捞出洗净；番茄去皮切块。",
+      "热锅少油，下姜蒜爆香，放排骨煎至微黄。",
+      "下番茄块炒出汁（可加1勺番茄酱），加生抽、糖和热水没过排骨。",
+      "大火烧开转小火焖30分钟，大火收汁，加盐调味。"
+    ],
+    tips: "番茄去皮口感更细腻；一半番茄炖化、一半出锅前放，酸甜更有层次。"
+  },
+  {
+    name: "海鲜鸡火锅",
+    emoji: "🍲",
+    desc: "鲜鸡打底，海鲜收尾的双拼火锅",
+    main: "鸡",
+    method: "火锅",
+    time: 45,
+    difficulty: "简单",
+    tag: ["聚餐", "宴客", "暖胃"],
+    ingredients: ["鸡 半只", "虾 300克", "花甲 300克", "鱿鱼 1条（可选）", "玉米 1根", "白萝卜 半根", "姜 4片", "沙茶酱 2勺", "生抽 2勺", "葱花 少许"],
+    steps: [
+      "鸡斩块；虾去虾线，花甲吐沙，鱿鱼切花刀。",
+      "清汤加姜片、玉米、萝卜烧开，先下鸡块煮8-10分钟。",
+      "沙茶酱加生抽、葱花和少许汤调蘸料。",
+      "先喝鸡汤吃鸡肉，再下海鲜煮至虾红、花甲开口即可。"
+    ],
+    tips: "海鲜最后下，避免久煮让汤变腥；鸡肉煮到刚熟最嫩。"
+  },
+  {
+    name: "豆豉炒苦瓜",
+    emoji: "🥒",
+    desc: "苦瓜爽脆，豆豉咸香",
+    main: "蔬菜",
+    method: "炒",
+    time: 15,
+    difficulty: "简单",
+    tag: ["下饭", "快手", "清淡"],
+    ingredients: ["苦瓜 1根", "豆豉 1勺", "蒜 4瓣", "小米辣 1根（可选）", "生抽 半勺", "白糖 少许", "盐 少许", "食用油 适量"],
+    steps: [
+      "苦瓜对半剖开，去瓤切薄片，加少许盐抓匀腌10分钟，挤出苦水。",
+      "热锅下油，爆香蒜末、豆豉和小米辣。",
+      "下苦瓜大火翻炒2-3分钟至断生。",
+      "加生抽和少许糖提鲜，翻炒均匀出锅。"
+    ],
+    tips: "盐腌挤水能去掉部分苦味、口感更脆；豆豉本身咸，盐可不放。"
+  },
+  {
+    name: "紫菜鸡蛋汤",
+    emoji: "🥚",
+    desc: "三分钟的鲜味快手汤",
+    main: "蛋",
+    method: "煮",
+    time: 10,
+    difficulty: "简单",
+    tag: ["快手", "清淡", "暖胃"],
+    ingredients: ["紫菜 1小张", "鸡蛋 2个", "葱花 少许", "虾皮 1小把（可选）", "香油 几滴", "盐 适量", "白胡椒粉 少许"],
+    steps: [
+      "紫菜撕小片，鸡蛋打散，葱花备好。",
+      "锅中加水烧开，下紫菜和虾皮煮1分钟。",
+      "转小火斜着淋入蛋液，稍定形后划散成蛋花。",
+      "加盐、胡椒粉调味，淋香油、撒葱花。"
+    ],
+    tips: "淋蛋液时火调小、慢慢转圈倒，蛋花更薄更漂亮。"
+  },
+  {
+    name: "青椒炒牛肉",
+    emoji: "🥩",
+    desc: "青椒爽脆，牛肉滑嫩",
+    main: "牛",
+    method: "炒",
+    time: 20,
+    difficulty: "中等",
+    tag: ["下饭", "快手", "高蛋白"],
+    ingredients: ["牛肉 200克", "青椒 3-4个", "姜 3片", "蒜 3瓣", "生抽 1勺", "蚝油 1勺", "淀粉 1小勺", "食用油 适量", "盐 少许"],
+    steps: [
+      "牛肉逆纹切薄片，加生抽、少许油和淀粉抓匀腌10分钟；青椒去籽切块。",
+      "热锅多油，下牛肉大火快炒至变色盛出。",
+      "留底油爆香姜蒜，下青椒炒至表皮微皱。",
+      "倒回牛肉，加蚝油、少许盐翻炒均匀出锅。"
+    ],
+    tips: "青椒炒到表皮微焦（虎皮）最香；牛肉不要久炒。"
+  },
+  {
+    name: "蒜香春菜",
+    emoji: "🥬",
+    desc: "潮汕时令青菜，蒜香清甜",
+    main: "蔬菜",
+    method: "炒",
+    time: 10,
+    difficulty: "简单",
+    tag: ["快手", "清淡", "家常", "减脂"],
+    ingredients: ["春菜 500克", "大蒜 5瓣", "猪油/食用油 适量", "盐 适量"],
+    steps: [
+      "春菜洗净切段，菜梗菜叶分开。",
+      "热锅下猪油（更香），小火爆香蒜末至微黄。",
+      "先下菜梗大火炒半分钟，再下菜叶翻炒。",
+      "菜叶变软加盐调味，翻匀出锅。"
+    ],
+    tips: "用猪油或加点五花肉同炒，春菜的清甜更容易出来；大火快炒保持翠绿。"
+  },
+  {
+    name: "海鲜汤粉",
+    emoji: "🍜",
+    desc: "鲜甜海鲜配滑溜河粉",
+    main: "主食",
+    method: "煮",
+    time: 20,
+    difficulty: "简单",
+    tag: ["快手", "清淡", "暖胃"],
+    ingredients: ["河粉/粿条 300克", "鲜虾 8只", "花甲 200克", "瘦肉 100克（可选）", "姜 3片", "芹菜粒/葱花 少许", "盐 适量", "鱼露 几滴（可选）", "食用油 少许"],
+    steps: [
+      "鲜虾去虾线，花甲吐沙，瘦肉切薄片。",
+      "锅中少油爆香姜片，加水烧开，下花甲、虾煮至开口变红。",
+      "下肉片划散，加盐（或几滴鱼露）调味。",
+      "河粉放入碗中，浇上滚烫的海鲜汤，撒芹菜粒或葱花。"
+    ],
+    tips: "河粉用汤直接烫熟即可，下锅煮容易断；汤要够烫才好吃。"
+  },
+  {
+    name: "牛肉汤粉",
+    emoji: "🍜",
+    desc: "清汤牛肉粉，肉嫩粉滑",
+    main: "主食",
+    method: "煮",
+    time: 20,
+    difficulty: "中等",
+    tag: ["快手", "暖胃", "高蛋白"],
+    ingredients: ["河粉/粿条 300克", "牛肉 200克", "姜 3片", "芹菜粒/葱花 少许", "生抽 1小勺", "淀粉 1小勺", "盐 适量", "蒜粒油 1小勺", "食用油 少许"],
+    steps: [
+      "牛肉切薄片，加生抽、淀粉、少许油抓匀腌10分钟。",
+      "锅中少油爆香姜片，加清水烧开，加盐调味。",
+      "牛肉片下锅划散，变色即关火。",
+      "河粉放碗中，浇上滚烫牛肉汤，撒芹菜粒、淋蒜粒油。"
+    ],
+    tips: "牛肉片别久煮；蒜粒油（炸香的蒜蓉油）是提香关键。"
+  },
+  {
+    name: "香菇鸡肉汤粉",
+    emoji: "🍜",
+    desc: "菇香浓郁的暖胃汤粉",
+    main: "主食",
+    method: "煮",
+    time: 25,
+    difficulty: "简单",
+    tag: ["暖胃", "清淡"],
+    ingredients: ["河粉/粿条 300克", "鸡腿 1个或鸡胸 200克", "干香菇 6朵", "姜 3片", "葱花/芹菜粒 少许", "盐 适量", "生抽 1小勺", "食用油 少许"],
+    steps: [
+      "干香菇提前泡发切片（泡菇水留着）；鸡肉切块或切片。",
+      "锅中少油爆香姜片，下鸡块炒至变色，加香菇翻炒。",
+      "倒入泡菇水和清水烧开，煮10分钟，加盐、生抽调味。",
+      "河粉放碗中，浇汤，撒葱花。"
+    ],
+    tips: "泡香菇的水沉淀后取上层入汤，鲜味翻倍。"
+  },
+  {
+    name: "牛腩面",
+    emoji: "🍜",
+    desc: "软烂牛腩配筋道面条，汤浓味足",
+    main: "主食",
+    method: "煮",
+    time: 90,
+    difficulty: "中等",
+    tag: ["暖胃", "家常"],
+    ingredients: ["牛腩 500克", "面条 300克", "姜 4片", "蒜 4瓣", "八角 1个", "桂皮 1小段", "香叶 2片", "生抽 2勺", "老抽 1勺", "冰糖 1小把", "盐 适量", "青菜 少许"],
+    steps: [
+      "牛腩切块冷水下锅焯水，捞出洗净。",
+      "热锅少油，下姜蒜和香料炒香，放牛腩翻炒，加生抽、老抽、冰糖上色。",
+      "加热水没过牛腩，大火烧开转小火焖60-70分钟至软烂，加盐调味。",
+      "面条煮熟捞入碗中，青菜烫熟，浇上牛腩和汤。"
+    ],
+    tips: "牛腩选带筋膜的部位（坑腩/爽腩）口感最好；用高压锅上气后压25分钟即可。"
+  },
+  {
+    name: "猪杂汤粉",
+    emoji: "🍜",
+    desc: "猪肝瘦肉粉肠一锅煮，鲜嫩爽滑",
+    main: "主食",
+    method: "煮",
+    time: 20,
+    difficulty: "中等",
+    tag: ["快手", "暖胃", "家常"],
+    ingredients: ["河粉/粿条 300克", "猪肝 100克", "瘦肉 100克", "粉肠 100克（可选）", "姜 3片", "芹菜粒/葱花 少许", "盐 适量", "料酒 1勺", "淀粉 1小勺", "食用油 少许"],
+    steps: [
+      "猪肝切片用清水泡去血水；瘦肉切片，粉肠洗净切段，分别用料酒、少许盐和淀粉抓匀。",
+      "锅中少油爆香姜片，加清水烧开。",
+      "先下粉肠煮3分钟，再下瘦肉、猪肝划散，煮1-2分钟至变色熟透。",
+      "加盐调味，河粉放碗中浇汤，撒芹菜粒。"
+    ],
+    tips: "猪肝最后下、变色即熟，久煮会硬；汤要滚烫再下料，肉才嫩。"
+  }
+];
+
+const TIME_BUCKETS = [
+  { key: "15", label: "15分钟内", max: 15 },
+  { key: "30", label: "30分钟内", max: 30 },
+  { key: "60", label: "1小时内", max: 60 }
+];
+
+const FILTER_DIMS = [
+  { key: "main", label: "食材" },
+  { key: "method", label: "做法" },
+  { key: "tag", label: "场景" }
+];
+
+const STORAGE_KEY = "recipe-filters-v1";
+
+const state = {
+  q: "",
+  main: new Set(),
+  method: new Set(),
+  tag: new Set(),
+  time: new Set()
+};
+
+const options = {
+  main: [...new Set(RECIPES.map(r => r.main).filter(Boolean))],
+  method: [...new Set(RECIPES.map(r => r.method).filter(Boolean))],
+  tag: [...new Set(RECIPES.flatMap(r => r.tag || []))]
+};
+
+const $ = id => document.getElementById(id);
+const listEl = $("list");
+const emptyEl = $("empty");
+const overlayEl = $("overlay");
+const sheetEl = $("sheet");
+const sheetBodyEl = $("sheet-body");
+const closeBtn = $("close");
+const searchEl = $("search");
+const clearBtn = $("clear-btn");
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      main: [...state.main],
+      method: [...state.method],
+      tag: [...state.tag],
+      time: [...state.time]
+    }));
+  } catch (e) {}
+}
+
+function loadState() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    for (const dim of FILTER_DIMS) {
+      state[dim.key] = new Set((raw[dim.key] || []).filter(v => options[dim.key].includes(v)));
+    }
+    state.time = new Set((raw.time || []).filter(k => TIME_BUCKETS.some(b => b.key === k)));
+  } catch (e) {}
+}
+
+function buildFilters() {
+  const wrap = $("filters");
+  wrap.innerHTML = "";
+  const rows = FILTER_DIMS
+    .filter(dim => options[dim.key].length)
+    .map(dim => ({ label: dim.label, dim: dim.key, items: options[dim.key].map(v => ({ val: v, label: v })) }));
+  rows.push({
+    label: "用时",
+    dim: "time",
+    items: TIME_BUCKETS.map(b => ({ val: b.key, label: b.label }))
+  });
+
+  for (const row of rows) {
+    const rowEl = document.createElement("div");
+    rowEl.className = "filter-row";
+    const label = document.createElement("span");
+    label.className = "filter-label";
+    label.textContent = row.label;
+    const chips = document.createElement("div");
+    chips.className = "chips";
+    for (const item of row.items) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip";
+      btn.textContent = item.label;
+      btn.dataset.dim = row.dim;
+      btn.dataset.val = item.val;
+      btn.setAttribute("aria-pressed", "false");
+      btn.addEventListener("click", () => toggle(row.dim, item.val));
+      chips.appendChild(btn);
+    }
+    rowEl.append(label, chips);
+    wrap.appendChild(rowEl);
+  }
+}
+
+function toggle(dim, val) {
+  const set = state[dim];
+  if (set.has(val)) set.delete(val);
+  else set.add(val);
+  saveState();
+  syncChips();
+  render();
+}
+
+function syncChips() {
+  document.querySelectorAll(".chip").forEach(chip => {
+    const on = state[chip.dataset.dim].has(chip.dataset.val);
+    chip.classList.toggle("active", on);
+    chip.setAttribute("aria-pressed", String(on));
+  });
+}
+
+function hasActiveFilter() {
+  return state.q.trim() !== "" ||
+    state.main.size || state.method.size || state.tag.size || state.time.size;
+}
+
+function matches(r) {
+  const q = state.q.trim().toLowerCase();
+  if (q) {
+    const hay = [r.name, r.desc || "", r.main, r.method, ...(r.tag || []), ...(r.ingredients || []), ...(r.steps || [])]
+      .join(" ").toLowerCase();
+    if (!hay.includes(q)) return false;
+  }
+  if (state.main.size && !state.main.has(r.main)) return false;
+  if (state.method.size && !state.method.has(r.method)) return false;
+  if (state.tag.size && !(r.tag || []).some(t => state.tag.has(t))) return false;
+  if (state.time.size) {
+    const ok = TIME_BUCKETS.some(b => state.time.has(b.key) && r.time <= b.max);
+    if (!ok) return false;
+  }
+  return true;
+}
+
+function render() {
+  const items = RECIPES
+    .map((r, idx) => ({ r, idx }))
+    .filter(({ r }) => matches(r));
+
+  listEl.innerHTML = items.map(({ r, idx }) => {
+    const meta = [r.time != null ? `${r.time}分钟` : "", r.method, r.difficulty].filter(Boolean).map(esc).join(" · ");
+    return `
+      <button type="button" class="card" data-idx="${idx}">
+        <span class="emoji" aria-hidden="true">${esc(r.emoji || "🍽️")}</span>
+        <span class="name">${esc(r.name)}</span>
+        <span class="meta">${meta}</span>
+      </button>`;
+  }).join("");
+
+  emptyEl.hidden = items.length > 0;
+  $("result-count").textContent = `找到 ${items.length} 道`;
+  clearBtn.hidden = !hasActiveFilter();
+}
+
+function openDetail(idx) {
+  const r = RECIPES[idx];
+  if (!r) return;
+  lastFocus = document.activeElement;
+  const metaParts = [r.time != null ? `${r.time}分钟` : "", r.method, r.difficulty, r.main].filter(Boolean);
+  sheetBodyEl.innerHTML = `
+    <div class="d-head">
+      <span class="d-emoji" aria-hidden="true">${esc(r.emoji || "🍽️")}</span>
+      <div>
+        <h2 id="sheet-title">${esc(r.name)}</h2>
+        <p class="d-meta">${metaParts.map(esc).join(" · ")}</p>
+      </div>
+    </div>
+    ${r.desc ? `<p class="d-desc">${esc(r.desc)}</p>` : ""}
+    ${(r.tag || []).length ? `<div class="d-tags">${r.tag.map(t => `<span class="mini-tag">${esc(t)}</span>`).join("")}</div>` : ""}
+    ${(r.ingredients || []).length ? `<h3>食材</h3><ul class="ing-list">${r.ingredients.map(i => `<li>${esc(i)}</li>`).join("")}</ul>` : ""}
+    ${(r.steps || []).length ? `<h3>步骤</h3><ol class="step-list">${r.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}
+    ${r.tips ? `<div class="tips"><b>小贴士</b><p>${esc(r.tips)}</p></div>` : ""}
+  `;
+  sheetEl.scrollTop = 0;
+  overlayEl.hidden = false;
+  document.body.classList.add("no-scroll");
+  closeBtn.focus();
+}
+
+let lastFocus = null;
+function closeDetail() {
+  if (overlayEl.hidden) return;
+  overlayEl.hidden = true;
+  document.body.classList.remove("no-scroll");
+  if (lastFocus && typeof lastFocus.focus === "function") lastFocus.focus();
+}
+
+listEl.addEventListener("click", e => {
+  const card = e.target.closest(".card");
+  if (card) openDetail(Number(card.dataset.idx));
+});
+closeBtn.addEventListener("click", closeDetail);
+overlayEl.addEventListener("click", e => {
+  if (e.target === overlayEl) closeDetail();
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") closeDetail();
+});
+
+searchEl.addEventListener("input", () => {
+  state.q = searchEl.value;
+  render();
+});
+
+clearBtn.addEventListener("click", () => {
+  state.q = "";
+  searchEl.value = "";
+  for (const dim of ["main", "method", "tag", "time"]) state[dim].clear();
+  saveState();
+  syncChips();
+  render();
+});
+
+loadState();
+buildFilters();
+syncChips();
+$("sub-count").textContent = `共 ${RECIPES.length} 道菜谱`;
+render();
+</script>
+</body>
+</html>
