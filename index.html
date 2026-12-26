@@ -108,6 +108,19 @@
     border:none;background:none;padding:4px 0;
     color:var(--accent);font-size:13px;cursor:pointer;
   }
+  .toolbar-actions{display:flex;align-items:center;gap:10px}
+  .filter-toggle{
+    padding:5px 12px;
+    border-radius:999px;
+    border:1px solid var(--line);
+    background:#fff;
+    font-size:13px;
+    line-height:1.4;
+    cursor:pointer;
+    transition:transform .1s;
+  }
+  .filter-toggle:active{transform:scale(.96)}
+  .filter-toggle.active{background:var(--accent);border-color:var(--accent);color:#fff}
 
   .grid{
     display:grid;
@@ -313,7 +326,10 @@
 
   <div class="toolbar">
     <span id="result-count"></span>
-    <button type="button" class="clear-btn" id="clear-btn" hidden>清空筛选</button>
+    <div class="toolbar-actions">
+      <button type="button" class="filter-toggle" id="picked-filter" aria-pressed="false">已选</button>
+      <button type="button" class="clear-btn" id="clear-btn" hidden>清空筛选</button>
+    </div>
   </div>
 
   <main class="grid" id="list"></main>
@@ -1139,12 +1155,6 @@ const RECIPES = [
   }
 ];
 
-const TIME_BUCKETS = [
-  { key: "15", label: "15分钟内", max: 15 },
-  { key: "30", label: "30分钟内", max: 30 },
-  { key: "60", label: "1小时内", max: 60 }
-];
-
 const FILTER_DIMS = [
   { key: "main", label: "食材" },
   { key: "method", label: "做法" },
@@ -1186,7 +1196,7 @@ const state = {
   main: new Set(),
   method: new Set(),
   tag: new Set(),
-  time: new Set()
+  pickedOnly: false
 };
 
 const options = {
@@ -1204,6 +1214,7 @@ const sheetBodyEl = $("sheet-body");
 const closeBtn = $("close");
 const searchEl = $("search");
 const clearBtn = $("clear-btn");
+const pickedFilterBtn = $("picked-filter");
 const cartOverlayEl = $("cart-overlay");
 const cartCloseBtn = $("cart-close");
 const cartBadgeEl = $("cart-badge");
@@ -1223,7 +1234,7 @@ function saveState() {
       main: [...state.main],
       method: [...state.method],
       tag: [...state.tag],
-      time: [...state.time]
+      pickedOnly: state.pickedOnly
     }));
   } catch (e) {}
 }
@@ -1234,7 +1245,7 @@ function loadState() {
     for (const dim of FILTER_DIMS) {
       state[dim.key] = new Set((raw[dim.key] || []).filter(v => options[dim.key].includes(v)));
     }
-    state.time = new Set((raw.time || []).filter(k => TIME_BUCKETS.some(b => b.key === k)));
+    state.pickedOnly = raw.pickedOnly === true;
   } catch (e) {}
 }
 
@@ -1361,11 +1372,6 @@ function buildFilters() {
   const rows = FILTER_DIMS
     .filter(dim => options[dim.key].length)
     .map(dim => ({ label: dim.label, dim: dim.key, items: options[dim.key].map(v => ({ val: v, label: v })) }));
-  rows.push({
-    label: "用时",
-    dim: "time",
-    items: TIME_BUCKETS.map(b => ({ val: b.key, label: b.label }))
-  });
 
   for (const row of rows) {
     const rowEl = document.createElement("div");
@@ -1410,7 +1416,7 @@ function syncChips() {
 
 function hasActiveFilter() {
   return state.q.trim() !== "" ||
-    state.main.size || state.method.size || state.tag.size || state.time.size;
+    state.main.size || state.method.size || state.tag.size || state.pickedOnly;
 }
 
 function matches(r) {
@@ -1423,10 +1429,7 @@ function matches(r) {
   if (state.main.size && !state.main.has(r.main)) return false;
   if (state.method.size && !state.method.has(r.method)) return false;
   if (state.tag.size && !(r.tag || []).some(t => state.tag.has(t))) return false;
-  if (state.time.size) {
-    const ok = TIME_BUCKETS.some(b => state.time.has(b.key) && r.time <= b.max);
-    if (!ok) return false;
-  }
+  if (state.pickedOnly && !shop.picked.has(r.name)) return false;
   return true;
 }
 
@@ -1452,6 +1455,12 @@ function render() {
   emptyEl.hidden = items.length > 0;
   $("result-count").textContent = `找到 ${items.length} 道`;
   clearBtn.hidden = !hasActiveFilter();
+  syncPickedToggle();
+}
+
+function syncPickedToggle() {
+  pickedFilterBtn.classList.toggle("active", state.pickedOnly);
+  pickedFilterBtn.setAttribute("aria-pressed", String(state.pickedOnly));
 }
 
 let currentDetailName = null;
@@ -1547,9 +1556,16 @@ searchEl.addEventListener("input", () => {
 clearBtn.addEventListener("click", () => {
   state.q = "";
   searchEl.value = "";
-  for (const dim of ["main", "method", "tag", "time"]) state[dim].clear();
+  for (const dim of ["main", "method", "tag"]) state[dim].clear();
+  state.pickedOnly = false;
   saveState();
   syncChips();
+  render();
+});
+
+pickedFilterBtn.addEventListener("click", () => {
+  state.pickedOnly = !state.pickedOnly;
+  saveState();
   render();
 });
 
