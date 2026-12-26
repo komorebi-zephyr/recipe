@@ -36,8 +36,29 @@
     margin:0 auto;
     padding:calc(24px + env(safe-area-inset-top)) 16px calc(48px + env(safe-area-inset-bottom));
   }
+  .head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
   .head h1{margin:0;font-size:22px}
   .head .sub{margin:4px 0 0;font-size:13px;color:var(--muted)}
+  .cart-btn{
+    flex:0 0 auto;
+    display:inline-flex;align-items:center;gap:6px;
+    padding:8px 12px;
+    border:1px solid var(--line);border-radius:999px;
+    background:#fff;
+    font-size:13px;line-height:1.4;
+    cursor:pointer;
+    transition:transform .1s;
+  }
+  .cart-btn:active{transform:scale(.96)}
+  .cart-badge{
+    display:inline-flex;align-items:center;justify-content:center;
+    min-width:18px;height:18px;padding:0 5px;
+    border-radius:9px;
+    background:#d9d2c9;color:#fff;
+    font-size:11px;font-weight:600;
+    transition:background .15s;
+  }
+  .cart-badge.has{background:var(--accent)}
 
   .search-wrap{margin-top:16px}
   #search{
@@ -94,22 +115,44 @@
     gap:12px;
   }
   .card{
-    display:flex;flex-direction:column;align-items:flex-start;gap:6px;
-    padding:16px 14px;
+    position:relative;
     background:var(--card);
     border:1px solid var(--line);
     border-radius:14px;
-    text-align:left;
-    cursor:pointer;
-    transition:transform .1s,box-shadow .15s;
+    transition:transform .1s,box-shadow .15s,border-color .15s;
   }
   .card:active{transform:scale(.98)}
+  .card.picked{border-color:var(--accent)}
   @media (hover:hover){
     .card:hover{box-shadow:0 4px 14px rgba(43,39,35,.07)}
+  }
+  .card-open{
+    display:flex;flex-direction:column;align-items:flex-start;gap:6px;
+    width:100%;
+    padding:16px 14px;
+    border:0;background:none;
+    text-align:left;
+    cursor:pointer;
+    border-radius:inherit;
   }
   .card .emoji{font-size:34px;line-height:1}
   .card .name{font-size:16px;font-weight:600}
   .card .meta{font-size:12.5px;color:var(--muted)}
+  .pick{
+    position:absolute;top:8px;right:8px;
+    width:26px;height:26px;
+    display:flex;align-items:center;justify-content:center;
+    border-radius:50%;
+    border:1.5px solid #dcd4c9;
+    background:#fff;
+    color:transparent;
+    font-size:13px;font-weight:600;line-height:1;
+    cursor:pointer;
+    transition:background .12s,border-color .12s,color .12s,transform .1s;
+  }
+  .pick::after{content:"";position:absolute;inset:-7px}
+  .pick:active{transform:scale(.9)}
+  .pick[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
 
   .empty{
     padding:48px 0;
@@ -198,14 +241,90 @@
   }
   .tips b{display:block;margin-bottom:4px;color:var(--text)}
   .tips p{margin:0}
+
+  .shop-toggle{
+    display:block;width:100%;
+    margin:14px 0 2px;
+    padding:10px 12px;
+    border:1px solid var(--accent);
+    border-radius:12px;
+    background:#fff;
+    color:var(--accent);
+    font-size:14px;font-weight:600;
+    cursor:pointer;
+    transition:transform .1s,background .12s;
+  }
+  .shop-toggle:active{transform:scale(.98)}
+  .shop-toggle.on{background:var(--accent-soft)}
+
+  .shop-head{padding-right:32px}
+  .shop-head h2{margin:0;font-size:20px}
+  .shop-sub{margin:4px 0 0;font-size:13px;color:var(--muted)}
+  .shop-group{margin-top:16px}
+  .sheet .shop-group-title{margin:0 0 2px;font-size:13px;font-weight:600;color:var(--muted)}
+  .shop-item{
+    display:flex;align-items:center;gap:10px;
+    width:100%;
+    padding:10px 2px;
+    border:0;border-bottom:1px solid #f1ece5;
+    background:none;
+    text-align:left;
+    font-size:14px;
+    cursor:pointer;
+  }
+  .shop-item:last-child{border-bottom:0}
+  .shop-check{
+    flex:0 0 auto;
+    width:20px;height:20px;
+    display:flex;align-items:center;justify-content:center;
+    border:1.5px solid #cfc7bc;border-radius:6px;
+    font-size:12px;color:transparent;
+    transition:background .12s,border-color .12s;
+  }
+  .shop-item.bought .shop-check{background:var(--accent);border-color:var(--accent);color:#fff}
+  .shop-name{flex:1;min-width:0}
+  .shop-item.bought .shop-name{color:var(--muted);text-decoration:line-through}
+  .shop-amt{flex:0 0 auto;max-width:58%;text-align:right;font-size:13px;color:var(--muted);line-height:1.45}
+  .shop-empty{padding:36px 0 20px;text-align:center;font-size:14px;color:var(--muted);line-height:1.8}
+  .shop-actions{display:flex;align-items:center;gap:12px;margin-top:20px}
+  .shop-actions[hidden]{display:none}
+  .btn-primary{
+    flex:1;
+    padding:11px 16px;
+    border:0;border-radius:12px;
+    background:var(--accent);color:#fff;
+    font-size:15px;font-weight:600;
+    cursor:pointer;
+    transition:transform .1s;
+  }
+  .btn-primary:active{transform:scale(.98)}
+  .btn-text{border:0;background:none;color:var(--muted);font-size:13px;padding:8px 4px;cursor:pointer}
+
+  .toast{
+    position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));
+    transform:translateX(-50%);
+    z-index:20;
+    padding:10px 18px;border-radius:999px;
+    background:rgba(43,39,35,.88);color:#fff;
+    font-size:13px;white-space:nowrap;
+    opacity:0;pointer-events:none;
+    transition:opacity .2s;
+  }
+  .toast.show{opacity:1}
 </style>
 </head>
 <body>
 
 <div class="app">
   <header class="head">
-    <h1>我的食谱</h1>
-    <p class="sub" id="sub-count"></p>
+    <div>
+      <h1>我的食谱</h1>
+      <p class="sub" id="sub-count"></p>
+    </div>
+    <button type="button" class="cart-btn" id="cart-btn" aria-label="打开买菜清单">
+      <span aria-hidden="true">🧺</span>买菜清单
+      <span class="cart-badge" id="cart-badge">0</span>
+    </button>
   </header>
 
   <div class="search-wrap">
@@ -229,6 +348,22 @@
     <div id="sheet-body"></div>
   </div>
 </div>
+
+<div class="overlay" id="cart-overlay" hidden>
+  <div class="sheet" id="cart-sheet" role="dialog" aria-modal="true" aria-labelledby="cart-title">
+    <button type="button" class="close" id="cart-close" aria-label="关闭">✕</button>
+    <div class="shop-head">
+      <h2 id="cart-title">买菜清单</h2>
+      <p class="shop-sub" id="shop-sub"></p>
+    </div>
+    <div id="shop-body"></div>
+    <div class="shop-actions" id="shop-actions" hidden>
+      <button type="button" class="btn-primary" id="copy-btn">复制清单</button>
+      <button type="button" class="btn-text" id="shop-clear">清空清单</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 // 新增菜谱：往 RECIPES 里追加一条即可，筛选标签（食材/做法/场景）会按数据自动生成。
@@ -915,6 +1050,34 @@ const FILTER_DIMS = [
 ];
 
 const STORAGE_KEY = "recipe-filters-v1";
+const SHOP_KEY = "recipe-shop-v1";
+
+// 买菜清单：同一食材的不同叫法合并成一行
+const ING_ALIAS = {
+  "大蒜": "蒜",
+  "葱段": "葱",
+  "葱花": "葱",
+  "葱花/芹菜粒": "芹菜粒/葱花",
+  "文昌鸡/清远鸡": "鸡",
+  "鲜牛肉（吊龙/匙柄）": "牛肉",
+  "鲜虾": "虾",
+  "猪油/食用油": "食用油"
+};
+
+// 食材大类（清单里按此顺序分组，未收录的名称归入「其他」）
+const ING_GROUPS = [
+  { name: "肉禽蛋", items: ["鸡", "鸡中翅", "鸡腿", "鸡蛋", "瘦肉", "排骨", "扇骨", "猪肝", "粉肠", "牛肉", "牛腩", "牛肉丸"] },
+  { name: "水产海鲜", items: ["鲍鱼", "带鱼", "花甲", "黄骨鱼", "鲈鱼", "罗氏虾", "马鲛鱼", "三目蟹", "虾", "鹦哥鱼", "鱿鱼"] },
+  { name: "蔬菜水果", items: ["白菜", "白萝卜", "春菜", "葱", "蒜", "番茄", "红葱头", "姜", "苦瓜", "莲藕", "马蹄", "木瓜", "青菜", "芹菜", "芹菜粒", "芹菜粒/葱花", "青椒", "青红椒", "秋葵", "沙姜", "丝瓜", "西兰花", "香芋", "小米辣", "小青桔", "杏鲍菇", "口蘑", "椰青", "椰肉", "玉米"] },
+  { name: "豆制品", items: ["豆腐"] },
+  { name: "干货主食", items: ["干香菇", "黄豆", "红枣", "蜜枣", "石橄榄", "紫菜", "虾皮", "河粉/粿条", "面条", "粉丝", "面粉"] },
+  { name: "调料", items: ["八角", "白胡椒粉", "白糖", "冰糖", "豆豉", "桂皮", "蚝油", "料酒", "老抽", "椒盐粉", "盐焗粉", "可乐", "沙茶酱", "生抽", "食用油", "蒜粒油", "炸蒜蓉", "香醋", "香叶", "香油", "盐", "蒸鱼豉油", "柱侯酱", "淀粉", "淀粉水", "番茄酱", "鱼露"] }
+];
+const ING_ORDER = [...ING_GROUPS.map(g => g.name), "其他"];
+const ING_CATEGORY = {};
+ING_GROUPS.forEach(g => g.items.forEach(n => { ING_CATEGORY[n] = g.name; }));
+
+const shop = { picked: new Set(), bought: new Set() };
 
 const state = {
   q: "",
@@ -939,6 +1102,12 @@ const sheetBodyEl = $("sheet-body");
 const closeBtn = $("close");
 const searchEl = $("search");
 const clearBtn = $("clear-btn");
+const cartOverlayEl = $("cart-overlay");
+const cartCloseBtn = $("cart-close");
+const cartBadgeEl = $("cart-badge");
+const shopBodyEl = $("shop-body");
+const shopSubEl = $("shop-sub");
+const shopActionsEl = $("shop-actions");
 
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, c => ({
@@ -965,6 +1134,214 @@ function loadState() {
     }
     state.time = new Set((raw.time || []).filter(k => TIME_BUCKETS.some(b => b.key === k)));
   } catch (e) {}
+}
+
+function loadShop() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SHOP_KEY) || "{}");
+    const valid = new Set(RECIPES.map(r => r.name));
+    shop.picked = new Set((raw.picked || []).filter(n => valid.has(n)));
+    shop.bought = new Set(raw.bought || []);
+  } catch (e) {}
+}
+
+function saveShop() {
+  try {
+    localStorage.setItem(SHOP_KEY, JSON.stringify({ picked: [...shop.picked], bought: [...shop.bought] }));
+  } catch (e) {}
+}
+
+function pickedRecipes() {
+  return RECIPES.filter(r => shop.picked.has(r.name));
+}
+
+function parseAmount(raw) {
+  let s = String(raw || "").trim();
+  let optional = false;
+  if (/（可选）$/.test(s)) {
+    optional = true;
+    s = s.replace(/（可选）$/, "").trim();
+  }
+  const notes = [];
+  s = s.replace(/（([^（）]+)）/g, (_, n) => { notes.push(n); return ""; }).trim();
+  let num = null, vague = null, m;
+  if ((m = s.match(/^半(.+)$/))) num = { n: 0.5, unit: m[1] };
+  else if (/^\d+\s*-\s*\d+/.test(s) || /^各/.test(s)) vague = s;
+  else if ((m = s.match(/^(\d+(?:\.\d+)?)\s*(.+)$/))) num = { n: parseFloat(m[1]), unit: m[2].trim() };
+  else vague = s || "适量";
+  return { optional, num, vague, notes };
+}
+
+function fmtQty(n, unit) {
+  if (n === 0.5) return "半" + unit;
+  if (n % 1 === 0.5) return Math.floor(n) + unit + "半";
+  return (Math.round(n * 100) / 100) + unit;
+}
+
+function buildShoppingItems(recipes) {
+  const map = new Map();
+  for (const r of recipes) {
+    for (const s of r.ingredients || []) {
+      const str = String(s).trim();
+      const sp = str.search(/\s/);
+      const rawName = sp < 0 ? str : str.slice(0, sp);
+      const rawAmt = sp < 0 ? "" : str.slice(sp).trim();
+      const name = ING_ALIAS[rawName] || rawName;
+      if (!map.has(name)) map.set(name, []);
+      map.get(name).push(parseAmount(rawAmt));
+    }
+  }
+  const items = [];
+  for (const [name, entries] of map) {
+    const active = entries.filter(e => !e.optional);
+    const pool = active.length ? active : entries;
+    const optionalOnly = active.length === 0;
+    const byUnit = new Map();
+    const vagues = [];
+    for (const e of pool) {
+      if (e.num) byUnit.set(e.num.unit, (byUnit.get(e.num.unit) || 0) + e.num.n);
+      else if (e.vague) vagues.push(e.vague);
+    }
+    const parts = [];
+    for (const [unit, n] of byUnit) parts.push(fmtQty(n, unit));
+
+    let vagueStr = "";
+    if (vagues.length) {
+      const uniq = [...new Set(vagues)];
+      const soft = uniq.every(v => v === "适量" || v === "少许");
+      if (!parts.length) {
+        if (soft) vagueStr = vagues.length > 1 ? `适量（${vagues.length}道）` : uniq[0];
+        else vagueStr = uniq.length === 1 && vagues.length > 1 ? `${uniq[0]}（${vagues.length}道）` : uniq.join("/");
+      } else {
+        vagueStr = soft ? "适量" : uniq.join("/");
+      }
+    }
+
+    let amount = parts.join(" + ");
+    if (vagueStr) amount = amount ? `${amount} + ${vagueStr}` : vagueStr;
+    if (pool.length === 1 && pool[0].notes && pool[0].notes.length) {
+      amount += `（${pool[0].notes.join("；")}）`;
+    }
+    if (optionalOnly) amount += "（可选）";
+
+    items.push({ key: name, name, amount, group: ING_CATEGORY[name] || "其他" });
+  }
+  return items;
+}
+
+function buildShopText(recipes, items) {
+  const lines = [`买菜清单（${recipes.length}道菜：${recipes.map(r => r.name).join("、")}）`];
+  for (const gname of ING_ORDER) {
+    const gi = items.filter(it => it.group === gname);
+    if (!gi.length) continue;
+    lines.push("", `【${gname}】`);
+    for (const it of gi) lines.push(`${it.name} ${it.amount}`);
+  }
+  return lines.join("\n");
+}
+
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (e) {}
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    return ok;
+  } catch (e) {
+    return false;
+  }
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2000);
+}
+
+let lastFocusCart = null;
+
+function renderShop() {
+  const picked = pickedRecipes();
+  if (!picked.length) {
+    shopSubEl.textContent = "";
+    shopBodyEl.innerHTML = `<div class="shop-empty">清单还是空的<br>在菜谱卡片右上角勾选，或在菜谱详情里点「加入买菜清单」</div>`;
+    shopActionsEl.hidden = true;
+    return;
+  }
+  shopActionsEl.hidden = false;
+  const items = buildShoppingItems(picked);
+  shopSubEl.textContent = `${picked.length} 道菜 · ${items.length} 项食材`;
+  shopBodyEl.innerHTML = ING_ORDER
+    .map(gname => ({ list: items.filter(it => it.group === gname) }))
+    .filter(g => g.list.length)
+    .map(({ list }) => `
+      <div class="shop-group">
+        <h3 class="shop-group-title">${esc(list[0].group)}</h3>
+        ${list.map(it => {
+          const bought = shop.bought.has(it.key);
+          return `<button type="button" class="shop-item${bought ? " bought" : ""}" data-key="${esc(it.key)}" aria-pressed="${bought}">
+            <span class="shop-check" aria-hidden="true">✓</span>
+            <span class="shop-name">${esc(it.name)}</span>
+            <span class="shop-amt">${esc(it.amount)}</span>
+          </button>`;
+        }).join("")}
+      </div>`).join("");
+}
+
+function openCart() {
+  lastFocusCart = document.activeElement;
+  renderShop();
+  cartOverlayEl.hidden = false;
+  document.body.classList.add("no-scroll");
+  cartCloseBtn.focus();
+}
+
+function closeCart() {
+  if (cartOverlayEl.hidden) return;
+  cartOverlayEl.hidden = true;
+  if (overlayEl.hidden) document.body.classList.remove("no-scroll");
+  if (lastFocusCart && typeof lastFocusCart.focus === "function") lastFocusCart.focus();
+}
+
+function togglePick(name) {
+  if (!name) return;
+  if (shop.picked.has(name)) shop.picked.delete(name);
+  else shop.picked.add(name);
+  saveShop();
+  render();
+  updateCartBtn();
+  updateDetailPickBtn();
+  if (!cartOverlayEl.hidden) renderShop();
+}
+
+function updateCartBtn() {
+  const n = shop.picked.size;
+  cartBadgeEl.textContent = n;
+  cartBadgeEl.classList.toggle("has", n > 0);
+}
+
+function updateDetailPickBtn() {
+  const btn = document.getElementById("detail-pick");
+  if (!btn || !currentDetailName) return;
+  const on = shop.picked.has(currentDetailName);
+  btn.classList.toggle("on", on);
+  btn.setAttribute("aria-pressed", String(on));
+  btn.textContent = on ? "✓ 已在买菜清单（点击移出）" : "+ 加入买菜清单";
 }
 
 function buildFilters() {
@@ -1049,12 +1426,16 @@ function render() {
 
   listEl.innerHTML = items.map(({ r, idx }) => {
     const meta = [r.time != null ? `${r.time}分钟` : "", r.method, r.difficulty].filter(Boolean).map(esc).join(" · ");
+    const picked = shop.picked.has(r.name);
     return `
-      <button type="button" class="card" data-idx="${idx}">
-        <span class="emoji" aria-hidden="true">${esc(r.emoji || "🍽️")}</span>
-        <span class="name">${esc(r.name)}</span>
-        <span class="meta">${meta}</span>
-      </button>`;
+      <div class="card${picked ? " picked" : ""}" data-idx="${idx}">
+        <button type="button" class="card-open">
+          <span class="emoji" aria-hidden="true">${esc(r.emoji || "🍽️")}</span>
+          <span class="name">${esc(r.name)}</span>
+          <span class="meta">${meta}</span>
+        </button>
+        <button type="button" class="pick" aria-pressed="${picked}" aria-label="${picked ? "移出买菜清单" : "加入买菜清单"}：${esc(r.name)}">✓</button>
+      </div>`;
   }).join("");
 
   emptyEl.hidden = items.length > 0;
@@ -1062,10 +1443,13 @@ function render() {
   clearBtn.hidden = !hasActiveFilter();
 }
 
+let currentDetailName = null;
+
 function openDetail(idx) {
   const r = RECIPES[idx];
   if (!r) return;
   lastFocus = document.activeElement;
+  currentDetailName = r.name;
   const metaParts = [r.time != null ? `${r.time}分钟` : "", r.method, r.difficulty, r.main].filter(Boolean);
   sheetBodyEl.innerHTML = `
     <div class="d-head">
@@ -1075,12 +1459,14 @@ function openDetail(idx) {
         <p class="d-meta">${metaParts.map(esc).join(" · ")}</p>
       </div>
     </div>
+    <button type="button" class="shop-toggle" id="detail-pick" aria-pressed="false">+ 加入买菜清单</button>
     ${r.desc ? `<p class="d-desc">${esc(r.desc)}</p>` : ""}
     ${(r.tag || []).length ? `<div class="d-tags">${r.tag.map(t => `<span class="mini-tag">${esc(t)}</span>`).join("")}</div>` : ""}
     ${(r.ingredients || []).length ? `<h3>食材</h3><ul class="ing-list">${r.ingredients.map(i => `<li>${esc(i)}</li>`).join("")}</ul>` : ""}
     ${(r.steps || []).length ? `<h3>步骤</h3><ol class="step-list">${r.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}
     ${r.tips ? `<div class="tips"><b>小贴士</b><p>${esc(r.tips)}</p></div>` : ""}
   `;
+  updateDetailPickBtn();
   sheetEl.scrollTop = 0;
   overlayEl.hidden = false;
   document.body.classList.add("no-scroll");
@@ -1091,20 +1477,61 @@ let lastFocus = null;
 function closeDetail() {
   if (overlayEl.hidden) return;
   overlayEl.hidden = true;
-  document.body.classList.remove("no-scroll");
+  currentDetailName = null;
+  if (cartOverlayEl.hidden) document.body.classList.remove("no-scroll");
   if (lastFocus && typeof lastFocus.focus === "function") lastFocus.focus();
 }
 
 listEl.addEventListener("click", e => {
+  if (e.target.closest(".pick")) {
+    const card = e.target.closest(".card");
+    const r = card && RECIPES[Number(card.dataset.idx)];
+    if (r) togglePick(r.name);
+    return;
+  }
   const card = e.target.closest(".card");
   if (card) openDetail(Number(card.dataset.idx));
+});
+sheetBodyEl.addEventListener("click", e => {
+  if (e.target.closest("#detail-pick")) togglePick(currentDetailName);
 });
 closeBtn.addEventListener("click", closeDetail);
 overlayEl.addEventListener("click", e => {
   if (e.target === overlayEl) closeDetail();
 });
+$("cart-btn").addEventListener("click", openCart);
+cartCloseBtn.addEventListener("click", closeCart);
+cartOverlayEl.addEventListener("click", e => {
+  if (e.target === cartOverlayEl) closeCart();
+});
+shopBodyEl.addEventListener("click", e => {
+  const row = e.target.closest(".shop-item");
+  if (!row) return;
+  const key = row.dataset.key;
+  if (shop.bought.has(key)) shop.bought.delete(key);
+  else shop.bought.add(key);
+  saveShop();
+  renderShop();
+});
+$("copy-btn").addEventListener("click", async () => {
+  const picked = pickedRecipes();
+  if (!picked.length) return;
+  const ok = await copyText(buildShopText(picked, buildShoppingItems(picked)));
+  showToast(ok ? "已复制，可粘贴到备忘录或微信" : "复制失败，请手动选择文本复制");
+});
+$("shop-clear").addEventListener("click", () => {
+  if (!window.confirm("确定清空买菜清单吗？已选菜谱和已买状态都会清除。")) return;
+  shop.picked.clear();
+  shop.bought.clear();
+  saveShop();
+  render();
+  updateCartBtn();
+  closeCart();
+});
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape") closeDetail();
+  if (e.key !== "Escape") return;
+  if (!cartOverlayEl.hidden) closeCart();
+  else closeDetail();
 });
 
 searchEl.addEventListener("input", () => {
@@ -1122,10 +1549,12 @@ clearBtn.addEventListener("click", () => {
 });
 
 loadState();
+loadShop();
 buildFilters();
 syncChips();
 $("sub-count").textContent = `共 ${RECIPES.length} 道菜谱`;
 render();
+updateCartBtn();
 </script>
 </body>
 </html>
