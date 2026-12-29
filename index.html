@@ -121,10 +121,12 @@
   .grid{
     display:grid;
     grid-template-columns:repeat(auto-fill,minmax(140px,1fr));
+    align-items:start;
     gap:12px;
   }
   .card{
     position:relative;
+    display:flex;
     background:var(--card);
     border:1px solid var(--line);
     border-radius:14px;
@@ -136,15 +138,29 @@
     .card:hover{box-shadow:0 4px 14px rgba(43,39,35,.07)}
   }
   .card-open{
-    display:flex;flex-direction:column;align-items:flex-start;gap:6px;
+    flex:1 1 auto;
+    display:flex;flex-direction:column;align-items:stretch;gap:0;
     width:100%;
-    padding:16px 14px;
+    padding:0;
     border:0;background:none;
     text-align:left;
     cursor:pointer;
     border-radius:inherit;
   }
-  .card .emoji{font-size:34px;line-height:1}
+  .card .emoji{font-size:34px;line-height:1;margin:16px 14px 0}
+  .card .thumb{
+    display:block;width:100%;aspect-ratio:4/3;overflow:hidden;
+    background:#f1ede7;
+    border-radius:13px 13px 0 0;
+  }
+  .card .thumb img{display:block;width:100%;height:100%;object-fit:cover}
+  .card-text{
+    display:flex;flex-direction:column;align-items:flex-start;gap:6px;
+    width:100%;min-width:0;
+    padding:0 14px 16px;
+  }
+  .card .emoji + .card-text{padding-top:6px}
+  .card.has-img .card-text{padding-top:10px}
   .card .name{font-size:16px;font-weight:600}
   .card .meta{font-size:12.5px;color:var(--muted)}
   .pick{
@@ -159,6 +175,7 @@
     cursor:pointer;
     transition:background .12s,border-color .12s,color .12s,transform .1s;
   }
+  .card.has-img .pick{box-shadow:0 1px 4px rgba(43,39,35,.22)}
   .pick::after{content:"";position:absolute;inset:-7px}
   .pick:active{transform:scale(.9)}
   .pick[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -211,6 +228,12 @@
   .d-head h2{margin:0;font-size:20px}
   .d-meta{margin:4px 0 0;font-size:13px;color:var(--muted)}
   .d-desc{margin:12px 0 0;font-size:14px;line-height:1.6;color:#5b544c}
+  .d-photo{
+    display:block;width:100%;max-height:320px;
+    aspect-ratio:4/3;object-fit:cover;
+    margin:14px 0 2px;border-radius:14px;
+    background:#f1ede7;
+  }
   .d-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
   .mini-tag{
     padding:3px 10px;border-radius:999px;
@@ -356,6 +379,7 @@
 // 新增菜谱：往 RECIPES 里追加一条即可，筛选标签（食材/做法/场景）会按数据自动生成。
 // 字段：name 菜名 / emoji 图标 / desc 简介 / main 主料分类 / method 烹饪方式 /
 //       time 耗时(分钟) / difficulty 难度 / tag 场景标签数组（只保留「快手」，仅按指定的菜手动填） /
+//       image 实拍成品图路径(可选，放在 images/recipes/ 下) /
 //       ingredients 食材数组 / steps 步骤数组 / tips 小贴士(可选)
 const RECIPES = [
   {
@@ -397,6 +421,7 @@ const RECIPES = [
   {
     name: "香煎马鲛鱼",
     emoji: "🐟",
+    image: "images/recipes/xiangjian-majiaoyu.webp",
     desc: "外皮焦香、鱼肉厚实的下饭菜",
     main: "水产",
     method: "煎",
@@ -451,6 +476,7 @@ const RECIPES = [
   {
     name: "丝瓜花甲汤",
     emoji: "🍲",
+    image: "images/recipes/sigua-huajia-tang.webp",
     desc: "鲜甜清爽的贝类快手汤",
     main: "水产",
     method: "煮",
@@ -487,6 +513,7 @@ const RECIPES = [
   {
     name: "苦瓜扇骨汤",
     emoji: "🍲",
+    image: "images/recipes/kugua-shangu-tang.webp",
     desc: "清热下火的苦甘老火汤",
     main: "猪",
     method: "煲",
@@ -522,6 +549,7 @@ const RECIPES = [
   {
     name: "盐焗鸡中翅",
     emoji: "🐔",
+    image: "images/recipes/yanju-jichizhongchi.webp",
     desc: "咸香入骨，电饭煲也能做",
     main: "鸡",
     method: "焗",
@@ -557,6 +585,7 @@ const RECIPES = [
   {
     name: "可乐鸡翅",
     emoji: "🐔",
+    image: "images/recipes/kele-jichi.webp",
     desc: "甜咸油亮，大人小孩都爱",
     main: "鸡",
     method: "焖",
@@ -611,6 +640,7 @@ const RECIPES = [
   {
     name: "清蒸鲈鱼",
     emoji: "🐟",
+    image: "images/recipes/qingzheng-luyu.webp",
     desc: "肉嫩味鲜，少油清淡",
     main: "水产",
     method: "蒸",
@@ -683,6 +713,7 @@ const RECIPES = [
   {
     name: "芹菜炒牛肉",
     emoji: "🥩",
+    image: "images/recipes/qincai-chao-niurou.webp",
     desc: "脆嫩芹菜配滑嫩牛肉，超下饭",
     main: "牛",
     method: "炒",
@@ -791,6 +822,7 @@ const RECIPES = [
   {
     name: "姜葱炒鸡",
     emoji: "🐔",
+    image: "images/recipes/jiangcong-chao-ji.webp",
     desc: "焦香入味的家常炒鸡块",
     main: "鸡",
     method: "炒",
@@ -809,6 +841,7 @@ const RECIPES = [
   {
     name: "罗氏虾炒口蘑、杏鲍菇、西兰花",
     emoji: "🦐",
+    image: "images/recipes/luoshixia-chao-koumo-xingbaogu-xilanhua.webp",
     desc: "大虾配双菇和西兰花，一盘有菜有肉",
     main: "水产",
     method: "炒",
@@ -1097,6 +1130,7 @@ const RECIPES = [
   {
     name: "芥兰炒牛肉",
     emoji: "🥩",
+    image: "images/recipes/jielan-chao-niurou.webp",
     desc: "爽脆芥兰配滑嫩牛肉，粤式经典",
     main: "牛",
     method: "炒",
@@ -1133,6 +1167,7 @@ const RECIPES = [
   {
     name: "荷兰豆炒百合",
     emoji: "🫛",
+    image: "images/recipes/helaodou-chao-baihe.webp",
     desc: "清甜脆嫩，颜色好看的家常小炒",
     main: "蔬菜",
     method: "炒",
@@ -1184,6 +1219,25 @@ const RECIPES = [
       "开盖取出斩件，把锅底鸡汁淋在鸡上即可。"
     ],
     tips: "高压锅焗鸡不用加水，底部一定要铺满姜葱防粘锅；关火后多焖5分钟更入味。"
+  },
+  {
+    name: "菠萝鸡中翅",
+    emoji: "🍍",
+    desc: "菠萝酸甜解腻，鸡翅裹满果香酱汁",
+    main: "鸡",
+    method: "焖",
+    time: 30,
+    difficulty: "简单",
+    tag: [],
+    ingredients: ["鸡中翅 10只", "菠萝 半个（约300克）", "姜 3片", "蒜 3瓣", "青红椒 各半个（可选）", "生抽 2勺", "蚝油 1勺", "番茄酱 1勺", "白糖 1小勺", "料酒 1勺", "盐 少许", "食用油 适量"],
+    steps: [
+      "鸡中翅两面各划两刀，加姜片、料酒、生抽、少许盐抓匀腌15分钟。",
+      "菠萝去皮切块，用淡盐水泡10分钟去涩；取一半菠萝压成泥，青红椒切块。",
+      "鸡翅擦干水分，平底锅少油中火煎至两面金黄，下蒜末炒香。",
+      "倒入菠萝泥、蚝油、番茄酱、白糖和小半碗热水，盖盖中小火焖12-15分钟。",
+      "下菠萝块和青红椒再焖3分钟，大火收汁至浓稠挂壁，加盐调味即可。"
+    ],
+    tips: "菠萝用淡盐水泡过更甜不涩；一半压泥入汁让鸡翅吸足果香，一半最后下锅保留口感；收汁时勤翻面防糊。"
   }
 ];
 
@@ -1212,7 +1266,7 @@ const ING_ALIAS = {
 const ING_GROUPS = [
   { name: "肉禽蛋", items: ["鸡", "鸡中翅", "鸡腿", "鸡蛋", "瘦肉", "排骨", "扇骨", "猪肝", "粉肠", "牛肉", "牛腩", "牛肉丸", "皮蛋"] },
   { name: "水产海鲜", items: ["鲍鱼", "带鱼", "花甲", "黄骨鱼", "鲈鱼", "罗氏虾", "马鲛鱼", "三目蟹", "虾", "鹦哥鱼", "鱿鱼"] },
-  { name: "蔬菜水果", items: ["白菜", "白萝卜", "春菜", "葱", "蒜", "番茄", "红葱头", "姜", "苦瓜", "莲藕", "马蹄", "木瓜", "青菜", "芹菜", "芹菜粒", "芹菜粒/葱花", "青椒", "青红椒", "秋葵", "沙姜", "丝瓜", "西兰花", "香芋", "小米辣", "小青桔", "杏鲍菇", "口蘑", "椰青", "椰肉", "玉米", "菜心", "生菜", "通菜", "麻叶", "芥兰", "娃娃菜", "荷兰豆", "鲜百合", "胡萝卜", "韭黄"] },
+  { name: "蔬菜水果", items: ["白菜", "白萝卜", "菠萝", "春菜", "葱", "蒜", "番茄", "红葱头", "姜", "苦瓜", "莲藕", "马蹄", "木瓜", "青菜", "芹菜", "芹菜粒", "芹菜粒/葱花", "青椒", "青红椒", "秋葵", "沙姜", "丝瓜", "西兰花", "香芋", "小米辣", "小青桔", "杏鲍菇", "口蘑", "椰青", "椰肉", "玉米", "菜心", "生菜", "通菜", "麻叶", "芥兰", "娃娃菜", "荷兰豆", "鲜百合", "胡萝卜", "韭黄"] },
   { name: "豆制品", items: ["豆腐"] },
   { name: "干货主食", items: ["干香菇", "黄豆", "红枣", "蜜枣", "石橄榄", "紫菜", "虾皮", "河粉/粿条", "面条", "粉丝", "面粉", "枸杞"] },
   { name: "调料", items: ["八角", "白胡椒粉", "白糖", "冰糖", "豆豉", "桂皮", "蚝油", "料酒", "老抽", "椒盐粉", "盐焗粉", "可乐", "沙茶酱", "生抽", "食用油", "蒜粒油", "炸蒜蓉", "香醋", "香叶", "香油", "盐", "蒸鱼豉油", "柱侯酱", "淀粉", "淀粉水", "番茄酱", "鱼露", "普宁豆酱"] }
@@ -1303,7 +1357,7 @@ function pickedRecipes() {
 const ING_ICON = {
   "鸡": "🐔", "鸡中翅": "🍗", "鸡腿": "🍗", "鸡蛋": "🥚", "皮蛋": "🥚", "瘦肉": "🥩", "排骨": "🦴", "扇骨": "🦴", "猪肝": "🥩", "粉肠": "🥩", "牛肉": "🥩", "牛腩": "🥩", "牛肉丸": "🧆",
   "鲍鱼": "🐚", "带鱼": "🐟", "花甲": "🦪", "黄骨鱼": "🐟", "鲈鱼": "🐟", "罗氏虾": "🦐", "马鲛鱼": "🐟", "三目蟹": "🦀", "虾": "🦐", "鹦哥鱼": "🐟", "鱿鱼": "🦑",
-  "白菜": "🥬", "白萝卜": "🥕", "春菜": "🥬", "葱": "🌿", "蒜": "🧄", "番茄": "🍅", "红葱头": "🧅", "姜": "🫚", "苦瓜": "🥒", "莲藕": "🪷", "马蹄": "🌰", "木瓜": "🍈", "青菜": "🥬", "芹菜": "🌿", "芹菜粒": "🌿", "芹菜粒/葱花": "🌿", "青椒": "🫑", "青红椒": "🫑", "秋葵": "🥒", "沙姜": "🫚", "丝瓜": "🥒", "西兰花": "🥦", "香芋": "🥔", "小米辣": "🌶️", "小青桔": "🍋", "杏鲍菇": "🍄", "口蘑": "🍄", "椰青": "🥥", "椰肉": "🥥", "玉米": "🌽", "菜心": "🥬", "生菜": "🥬", "通菜": "🌿", "麻叶": "🌿", "芥兰": "🥬", "娃娃菜": "🥬", "荷兰豆": "🫛", "鲜百合": "🌸", "胡萝卜": "🥕", "韭黄": "🌿",
+  "白菜": "🥬", "白萝卜": "🥕", "菠萝": "🍍", "春菜": "🥬", "葱": "🌿", "蒜": "🧄", "番茄": "🍅", "红葱头": "🧅", "姜": "🫚", "苦瓜": "🥒", "莲藕": "🪷", "马蹄": "🌰", "木瓜": "🍈", "青菜": "🥬", "芹菜": "🌿", "芹菜粒": "🌿", "芹菜粒/葱花": "🌿", "青椒": "🫑", "青红椒": "🫑", "秋葵": "🥒", "沙姜": "🫚", "丝瓜": "🥒", "西兰花": "🥦", "香芋": "🥔", "小米辣": "🌶️", "小青桔": "🍋", "杏鲍菇": "🍄", "口蘑": "🍄", "椰青": "🥥", "椰肉": "🥥", "玉米": "🌽", "菜心": "🥬", "生菜": "🥬", "通菜": "🌿", "麻叶": "🌿", "芥兰": "🥬", "娃娃菜": "🥬", "荷兰豆": "🫛", "鲜百合": "🌸", "胡萝卜": "🥕", "韭黄": "🌿",
   "豆腐": "🫘",
   "干香菇": "🍄", "黄豆": "🫘", "红枣": "🍒", "蜜枣": "🍯", "石橄榄": "🌿", "紫菜": "🍃", "虾皮": "🦐", "河粉/粿条": "🍜", "面条": "🍜", "粉丝": "🍝", "面粉": "🌾", "枸杞": "🍒",
   "八角": "⭐", "白胡椒粉": "🧂", "白糖": "🍬", "冰糖": "🍬", "豆豉": "🫘", "桂皮": "🪵", "蚝油": "🦪", "料酒": "🍶", "老抽": "🍶", "椒盐粉": "🧂", "盐焗粉": "🧂", "可乐": "🥤", "沙茶酱": "🥫", "生抽": "🍶", "食用油": "🫒", "蒜粒油": "🧄", "炸蒜蓉": "🧄", "香醋": "🍶", "香叶": "🍃", "香油": "🥄", "盐": "🧂", "蒸鱼豉油": "🍶", "柱侯酱": "🥫", "淀粉": "🌾", "淀粉水": "💧", "番茄酱": "🍅", "鱼露": "🐟", "普宁豆酱": "🥫",
@@ -1467,11 +1521,15 @@ function render() {
     const meta = [r.time != null ? `${r.time}分钟` : "", r.method, r.difficulty].filter(Boolean).map(esc).join(" · ");
     const picked = shop.picked.has(r.name);
     return `
-      <div class="card${picked ? " picked" : ""}" data-idx="${idx}">
+      <div class="card${picked ? " picked" : ""}${r.image ? " has-img" : ""}" data-idx="${idx}">
         <button type="button" class="card-open">
-          <span class="emoji" aria-hidden="true">${esc(r.emoji || "🍽️")}</span>
-          <span class="name">${esc(r.name)}</span>
-          <span class="meta">${meta}</span>
+          ${r.image
+            ? `<span class="thumb"><img src="${esc(r.image)}" alt="" loading="lazy" decoding="async"></span>`
+            : `<span class="emoji" aria-hidden="true">${esc(r.emoji || "🍽️")}</span>`}
+          <span class="card-text">
+            <span class="name">${esc(r.name)}</span>
+            <span class="meta">${meta}</span>
+          </span>
         </button>
         <button type="button" class="pick" aria-pressed="${picked}" aria-label="${picked ? "移出买菜清单" : "加入买菜清单"}：${esc(r.name)}">✓</button>
       </div>`;
@@ -1503,6 +1561,7 @@ function openDetail(idx) {
         <p class="d-meta">${metaParts.map(esc).join(" · ")}</p>
       </div>
     </div>
+    ${r.image ? `<img class="d-photo" src="${esc(r.image)}" alt="成品图：${esc(r.name)}" decoding="async">` : ""}
     <button type="button" class="shop-toggle" id="detail-pick" aria-pressed="false">+ 加入买菜清单</button>
     ${r.desc ? `<p class="d-desc">${esc(r.desc)}</p>` : ""}
     ${(r.tag || []).length ? `<div class="d-tags">${r.tag.map(t => `<span class="mini-tag">${esc(t)}</span>`).join("")}</div>` : ""}
